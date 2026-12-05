@@ -19,6 +19,7 @@ actual text, and pick deliberately instead of guessing.
 | Tool | What it does |
 |------|--------------|
 | `chunk_text` | Chunk text with one strategy (`fixed`, `sentence`, `recursive`); returns chunks with `start`/`end` offsets plus coverage stats |
+| `chunk_file` | Chunk a local .txt or .md file; returns chunks with heading-path metadata plus start/end offsets |
 | `compare_strategies` | Run all three strategies at the same size and compare counts, sizes, and coverage |
 | `explain_strategy` | Explain when to use each strategy |
 
@@ -39,6 +40,42 @@ offsets an agent can cite:
 ```json
 {"index": 1, "start": 36, "end": 216, "chars": 180, "text": "第一条 为规范公司考勤管理…第三条 考勤管理实行打卡制…"}
 ```
+
+`chunk_file` goes one step further for files on disk: each chunk also
+carries the Markdown heading path and policy article it came from, so an
+answer can cite the exact chapter and article. Chunking a Chinese
+attendance-policy file at size 200 gives chunks like:
+
+```json
+{
+  "index": 3, "start": 422, "end": 548, "chars": 126,
+  "text": "第十一条 迟到、早退月累计达到 3 次的，给予书面警告；月累计达到 5 次的，给予记过处分，并扣减当月绩效奖金。旷工一天扣减三天工资，连续旷工三天以上的，按严重违纪处理。\n\n## 第五章 附则\n\n第十二条 本制度自发布之日起施行，由人力资源部负责解释。",
+  "heading_path": ["考勤管理制度（演示样本）", "第四章 迟到、早退与旷工"],
+  "heading": "考勤管理制度（演示样本） > 第四章 迟到、早退与旷工",
+  "article": "第十一条",
+  "citation": "考勤管理制度（演示样本） > 第四章 迟到、早退与旷工 > 第十一条"
+}
+```
+
+### Why heading paths
+
+Fixed-window chunking cuts wherever the character count lands — in our
+policy-sample experiments it sliced an article mid-sentence ("月累计达到
+3" in one chunk, the rest in the next) and split two related commission
+rules (1.2% base, 1.5% uplift) into separate chunks. Recursive chunking
+keeps clauses whole, and heading-path metadata makes the citation
+precise: not just "somewhere in the attendance policy", but chapter 4,
+article 11.
+
+### Known limitations
+
+Heading paths resolve to the chapter level and article labels to the
+exact 第X条； a chunk that spans a section boundary reports the path in
+effect at its start offset (chunks are not split at boundaries). Only
+ATX headings (`#` … `######`) are parsed — Setext (underline-style)
+headings are not. Plain .txt files get no heading path, though 第X条
+articles are still detected. Files over 10 MB and suffixes other than
+.txt/.md are rejected.
 
 ## Install
 
@@ -73,14 +110,13 @@ rag-chunk-mcp          # or: python -m rag_chunk_mcp
 
 ## 中文简介
 
-`rag-chunk-mcp` 是一个 MCP 服务器，把 RAG 文本分块能力提供给智能体调用：固定窗口、按句打包、递归分隔符三种策略，每块带原文字符偏移方便引用溯源，并可一键对比三种策略在同一文档上的块数、大小与覆盖率。适合企业制度问答等需要“答得准、引得出”的场景。
+`rag-chunk-mcp` 是一个 MCP 服务器，把 RAG 文本分块能力提供给智能体调用：固定窗口、按句打包、递归分隔符三种策略，每块带原文字符偏移方便引用溯源，并可一键对比三种策略在同一文档上的块数、大小与覆盖率。支持直接分块本地 txt/md 文件并返回每块的标题路径。适合企业制度问答等需要“答得准、引得出”的场景。
 
 ## Roadmap
 
-- `chunk_file` tool for local files (txt/md) with heading-path metadata
-- Token-based sizing alongside character counts
-- Semantic chunking option (split where embedding similarity drops)
-- Streamable HTTP transport option
+- [ ] Token-based sizing alongside character counts
+- [ ] Semantic chunking option (split where embedding similarity drops)
+- [ ] Streamable HTTP transport option
 
 ## Contributing
 

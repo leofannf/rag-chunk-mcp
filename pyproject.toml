@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rag-chunk-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server exposing RAG text-chunking tools (fixed, sentence, recursive) with source offsets for citations"
 readme = "README.md"
 license = { text = "MIT" }

@@ -12,7 +12,10 @@ class TestServer(unittest.TestCase):
     def test_tools_registered(self):
         tools = asyncio.run(mcp.list_tools())
         names = {t.name for t in tools}
-        self.assertEqual(names, {"chunk_text", "compare_strategies", "explain_strategy"})
+        self.assertEqual(
+            names,
+            {"chunk_text", "compare_strategies", "explain_strategy", "chunk_file"},
+        )
 
 
 if __name__ == "__main__":

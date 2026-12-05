@@ -40,6 +40,32 @@ def chunk_text(
 
 
 @mcp.tool()
+def chunk_file(
+    path: str,
+    strategy: str = "recursive",
+    size: int = 500,
+    overlap: int = 50,
+    overlap_sentences: int = 1,
+    encoding: str = "utf-8",
+) -> dict:
+    """Chunk a local .txt or .md file with heading-path metadata and source offsets for citations.
+
+    Returns chunks with start/end offsets plus heading_path, article
+    (第X条), and a ready-to-cite citation string, so answers can cite the
+    exact chapter and article. encoding defaults to utf-8; pass
+    "gb18030" for GBK-family files.
+    """
+    return _tools.chunk_file(
+        path,
+        strategy=strategy,
+        size=size,
+        overlap=overlap,
+        overlap_sentences=overlap_sentences,
+        encoding=encoding,
+    )
+
+
+@mcp.tool()
 def compare_strategies(text: str, size: int = 500) -> dict:
     """Compare fixed, sentence, and recursive chunking on the same text.
 
