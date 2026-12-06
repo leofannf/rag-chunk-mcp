@@ -8,11 +8,11 @@ An MCP server that gives agents RAG text-chunking tools with source
 offsets for citations. Built on
 [rag-chunk-lab](https://github.com/JiangChunchao/rag-chunk-lab).
 
-Agents that answer questions over enterprise documents live or die by
-chunking: split a policy clause in half and the answer is wrong even when
-the model is fine; lose the offsets and the answer cannot cite its source.
-This server lets an agent chunk a document, compare strategies on the
-actual text, and pick deliberately instead of guessing.
+I built this after watching fixed-window chunking slice a policy article
+in half during a RAG demo: the model was fine, the chunks were wrong,
+and without offsets nothing could be cited. The tools here let an agent
+chunk a document, compare the three strategies on the actual text, and
+choose based on numbers instead of habit.
 
 ## Tools
 
@@ -41,10 +41,10 @@ offsets an agent can cite:
 {"index": 1, "start": 36, "end": 216, "chars": 180, "text": "第一条 为规范公司考勤管理…第三条 考勤管理实行打卡制…"}
 ```
 
-`chunk_file` goes one step further for files on disk: each chunk also
-carries the Markdown heading path and policy article it came from, so an
-answer can cite the exact chapter and article. Chunking a Chinese
-attendance-policy file at size 200 gives chunks like:
+For files on disk, `chunk_file` also attaches the Markdown heading path
+and policy article each chunk came from, so an answer can cite the exact
+chapter and article. Chunking a Chinese attendance-policy file at size
+200 gives chunks like:
 
 ```json
 {
@@ -59,13 +59,13 @@ attendance-policy file at size 200 gives chunks like:
 
 ### Why heading paths
 
-Fixed-window chunking cuts wherever the character count lands — in our
-policy-sample experiments it sliced an article mid-sentence ("月累计达到
-3" in one chunk, the rest in the next) and split two related commission
-rules (1.2% base, 1.5% uplift) into separate chunks. Recursive chunking
-keeps clauses whole, and heading-path metadata makes the citation
-precise: not just "somewhere in the attendance policy", but chapter 4,
-article 11.
+Fixed-window chunking cuts wherever the character count lands. In the
+policy samples I tested with, it sliced an article mid-sentence
+（月累计达到 3 in one chunk, the rest in the next) and split two related
+commission rules (1.2% base, 1.5% uplift) across chunks. Recursive
+chunking keeps clauses together, and the heading path makes the citation
+land on chapter 4, article 11 instead of "somewhere in the attendance
+policy".
 
 ### Known limitations
 
