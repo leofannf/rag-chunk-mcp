@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 - 2026-12-12
+
+- `chunk_text`, `chunk_file`, and `compare_strategies` accept
+  `size_unit="tokens"` to size chunks by an approximate token budget
+  instead of a character count. The default stays `chars`, so existing
+  calls behave as before.
+- Token counts come from a small built-in estimate (CJK characters at
+  about one token each, other text at about four characters per
+  token). No tokenizer dependency was added, and the numbers are
+  labelled as estimates in the output.
+- Chunks now report `est_tokens`, and the stats report
+  `avg_est_tokens` and `max_est_tokens`.
+- Seven new unit tests for the estimate, the token budget, citations
+  in token mode, and invalid size units.
+
 ## 0.2.0 - 2026-12-05
 
 - New `chunk_file` tool: chunk a local .txt or .md file with the same

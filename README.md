@@ -23,6 +23,14 @@ choose based on numbers instead of habit.
 | `compare_strategies` | Run all three strategies at the same size and compare counts, sizes, and coverage |
 | `explain_strategy` | Explain when to use each strategy |
 
+The three chunking tools take a `size_unit` parameter. It defaults to
+`chars`, so `size` is a character count as before. With
+`size_unit="tokens"`, `size` and `overlap` are treated as an
+approximate token budget instead. Each chunk then still reports its
+character offsets, plus an `est_tokens` estimate, and the stats report
+`avg_est_tokens` and `max_est_tokens` so you can see whether chunks
+stayed near the budget.
+
 Example `compare_strategies` result on a 753-character Chinese policy
 document at size 200:
 
@@ -77,6 +85,14 @@ headings are not. Plain .txt files get no heading path, though 第X条
 articles are still detected. Files over 10 MB and suffixes other than
 .txt/.md are rejected.
 
+Token counts are estimates, not a real tokenizer. The estimate counts
+CJK characters at about one token each and other text at about four
+characters per token, with no extra dependency. A real tokenizer can
+land roughly 20 percent higher or lower depending on the model. The
+conversion also uses one ratio for the whole text, so a passage that
+is denser than the rest can produce a chunk over the token budget.
+That is what `max_est_tokens` is for.
+
 ## Install
 
 ```bash
@@ -110,11 +126,11 @@ rag-chunk-mcp          # or: python -m rag_chunk_mcp
 
 ## 中文简介
 
-`rag-chunk-mcp` 是一个 MCP 服务器，把 RAG 文本分块能力提供给智能体调用：固定窗口、按句打包、递归分隔符三种策略，每块带原文字符偏移方便引用溯源，并可一键对比三种策略在同一文档上的块数、大小与覆盖率。支持直接分块本地 txt/md 文件并返回每块的标题路径。适合企业制度问答等需要“答得准、引得出”的场景。
+`rag-chunk-mcp` 是一个 MCP 服务器，把 RAG 文本分块能力提供给智能体调用：固定窗口、按句打包、递归分隔符三种策略，每块带原文字符偏移方便引用溯源，并可一键对比三种策略在同一文档上的块数、大小与覆盖率。支持直接分块本地 txt/md 文件并返回每块的标题路径。分块大小也可以按估算的 token 数给（`size_unit="tokens"`），估算口径见 Known limitations。适合企业制度问答等需要“答得准、引得出”的场景。
 
 ## Roadmap
 
-- [ ] Token-based sizing alongside character counts
+- [x] Token-based sizing alongside character counts
 - [ ] Semantic chunking option (split where embedding similarity drops)
 - [ ] Streamable HTTP transport option
 

@@ -6,6 +6,7 @@ from rag_chunk_mcp.tools import (
     chunk_file,
     chunk_text,
     compare_strategies,
+    estimate_tokens,
     explain_strategy,
 )
 
@@ -232,6 +233,62 @@ class TestChunkFile(unittest.TestCase):
         result = chunk_file(path, encoding="gb18030")
         self.assertGreater(result["stats"]["count"], 0)
         self.assertEqual(result["source"]["encoding"], "gb18030")
+
+
+class TestTokenSizing(unittest.TestCase):
+    def test_estimate_tokens_ranges(self):
+        self.assertTrue(80 <= estimate_tokens("考" * 100) <= 120)
+        english = "chunking policy documents for retrieval " * 10
+        self.assertTrue(80 <= estimate_tokens(english) <= 120)
+        self.assertEqual(estimate_tokens(""), 0)
+
+    def test_chunk_text_token_budget(self):
+        result = chunk_text(POLICY_MD, strategy="recursive", size=50, size_unit="tokens")
+        self.assertEqual(result["size_unit"], "tokens")
+        self.assertGreater(result["stats"]["count"], 1)
+        for chunk in result["chunks"]:
+            self.assertLessEqual(chunk["est_tokens"], 65)
+        self.assertLessEqual(result["stats"]["max_est_tokens"], 65)
+
+    def test_default_call_keeps_v020_core_fields(self):
+        result = chunk_text(SAMPLE, strategy="recursive", size=60)
+        self.assertEqual(result["strategy"], "recursive")
+        self.assertEqual(result["size"], 60)
+        self.assertEqual(result["size_unit"], "chars")
+        for chunk in result["chunks"]:
+            self.assertEqual(chunk["text"], SAMPLE[chunk["start"] : chunk["end"]])
+            self.assertLessEqual(chunk["chars"], 60)
+
+    def test_chunk_file_tokens_keeps_citation(self):
+        fd, path = tempfile.mkstemp(suffix=".md")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+            fh.write(POLICY_MD)
+        self.addCleanup(os.unlink, path)
+        result = chunk_file(path, strategy="recursive", size=80, size_unit="tokens")
+        probe = "迟到、早退月累计达到 3 次的，给予书面警告"
+        hits = [c for c in result["chunks"] if probe in c["text"]]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["article"], "第十一条")
+        self.assertTrue(hits[0]["citation"].endswith("第十一条"))
+
+    def test_compare_strategies_tokens(self):
+        result = compare_strategies(POLICY_MD, size=80, size_unit="tokens")
+        self.assertEqual(result["size_unit"], "tokens")
+        self.assertEqual(set(result["results"]), {"fixed", "sentence", "recursive"})
+        for stats in result["results"].values():
+            self.assertIn("avg_est_tokens", stats)
+            self.assertIn("max_est_tokens", stats)
+
+    def test_unknown_size_unit_raises(self):
+        with self.assertRaises(ValueError):
+            chunk_text(SAMPLE, size_unit="words")
+        with self.assertRaises(ValueError):
+            compare_strategies(SAMPLE, size_unit="words")
+
+    def test_offsets_hold_in_token_mode(self):
+        result = chunk_text(POLICY_MD, strategy="recursive", size=50, size_unit="tokens")
+        for chunk in result["chunks"]:
+            self.assertEqual(chunk["text"], POLICY_MD[chunk["start"] : chunk["end"]])
 
 
 if __name__ == "__main__":
